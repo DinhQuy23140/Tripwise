@@ -4,33 +4,33 @@ overview: Thực hiện Tripwise từ lúc tạo project Expo/TypeScript đến 
 todos:
   - id: foundation
     content: Khởi tạo Expo SDK 58, kiểm thử rules, xác thực, OTP, Firestore, Supabase, layout responsive, tiếng Việt, tiếng Anh, tiếng Nhật và theme
-    status: pending
+    status: completed
   - id: platform-adapters
     content: Tách bản đồ, kéo thả, đăng nhập Google, xuất file và deep link cho web và native
-    status: pending
+    status: completed
   - id: planning
     content: Xây soạn lịch nhiều ngày, bản đồ, định tuyến, kéo thả, mục nghỉ và tìm chỗ nghỉ
-    status: pending
+    status: completed
   - id: simulation
     content: Xây bộ mô phỏng thuần TypeScript, hoạt ảnh trên tuyến, cảnh báo, bảng tổng quan và thống kê chi phí theo ngày, theo loại, theo ngân sách và theo nhóm
-    status: pending
+    status: completed
   - id: mvp
     content: Hoàn thiện gợi ý, lịch mẫu, PDF, ICS, chức năng quản trị, nội dung pháp lý và kiểm tra bản đồ
-    status: pending
+    status: completed
   - id: all-features
     content: Xây dựng toàn bộ tính năng P1 và P2 cho web và ứng dụng Android, iOS, với giao diện tối ưu cho cả hai hệ điều hành
-    status: pending
+    status: completed
   - id: release
     content: Triển khai web lên Vercel bằng tên miền miễn phí *.vercel.app; build và kiểm tra ứng dụng Android, iOS; chưa phát hành lên Google Play và App Store
-    status: pending
+    status: in_progress
   - id: full-test
     content: Kiểm thử hoàn tất toàn bộ tính năng trên web, Android và iOS, gồm quyền truy cập, hiệu năng, ngôn ngữ, theme, hiển thị giao diện trên Android và iOS, cùng sao lưu và khôi phục
-    status: pending
+    status: in_progress
   - id: backup-tools
     content: Lưu trong dự án các file kiểm thử, script sao lưu, khôi phục và migration Supabase để dùng lại khi backup sau này
-    status: pending
+    status: completed
   - id: data-generation
-    content: Phase sau: chạy pipeline sinh và thu thập dữ liệu, làm sạch và nạp bộ dữ liệu điểm đến, hoạt động và lịch mẫu
+    content: "Phase sau: chạy pipeline sinh và thu thập dữ liệu, làm sạch và nạp bộ dữ liệu điểm đến, hoạt động và lịch mẫu"
     status: pending
 isProject: false
 ---
