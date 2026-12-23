@@ -16,8 +16,8 @@ for (const theme of ['light', 'dark']) {
       await page.goto('/profile');
       const labels = { light: /^(Sáng|Light|ライト)$/, dark: /^(Tối|Dark|ダーク)$/ };
       const languages = { vi: /Tiếng Việt|Vietnamese|ベトナム語/, en: /English|英語/, ja: /日本語|Japanese/ };
-      await page.getByRole('button', { name: labels[theme as 'light'] }).click();
-      await page.getByRole('button', { name: languages[locale as 'vi'] }).click();
+      await page.getByRole('radio', { name: labels[theme as 'light'] }).click();
+      await page.getByRole('radio', { name: languages[locale as 'vi'] }).click();
       await page.goto('/trip/new');
       const canvas = page.locator('canvas.maplibregl-canvas');
       await expect(canvas).toBeVisible();

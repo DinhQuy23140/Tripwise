@@ -11,6 +11,7 @@ export function toPublicTrip(trip: Trip): Trip {
         ...stop,
         bookingCode: undefined,
         privateNote: undefined,
+        photo: undefined,
         actualArrive: undefined,
         arrived: false,
         skipped: false,
@@ -28,5 +29,7 @@ export function toPublicTrip(trip: Trip): Trip {
     people: [],
     packed: [],
     shareId: undefined,
+    // Personal pictures stay private; built-in scenes may be shared.
+    cover: trip.cover?.startsWith('data:') ? undefined : trip.cover,
   };
 }

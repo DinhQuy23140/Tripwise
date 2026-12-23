@@ -1,72 +1,117 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { usePalette } from '@/hooks/use-palette';
-import { summarizeCosts } from '@/lib/costs';
-import { formatMoney } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
+import { tripMetrics } from '@/lib/tripMetrics';
 import type { LocaleCode, Trip } from '@/lib/types';
+import { space } from '@/theme/tokens';
 
-import { Body, Card } from './ui';
+import { Icon, type IconName } from './Icon';
+import { KIND_ICONS } from './StopRow';
+import { Body, ProgressBar, Txt } from './ui';
+
+const KINDS = ['visit', 'meal', 'rest', 'lodging', 'drive'] as const;
+
+export const spentTotal = (trip: Trip) => (trip.expenses ?? []).reduce((sum, item) => sum + (item.scope === 'person' ? item.amount * trip.partySize : item.amount), 0);
+
+/** Estimated total against the budget. It is never folded away. */
+export function CostSummary({ trip, locale }: { trip: Trip; locale: LocaleCode }) {
+  const { t } = useTranslation();
+  const { colors } = usePalette();
+  const { costs, priced } = tripMetrics(trip);
+  const over = costs.overBudget;
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm }}>
+        <View>
+          <Txt size="sm" color={colors.muted}>
+            {t('cost.estimated')}
+          </Txt>
+          <Txt size="xl" weight="700" testID="cost-total">
+            {priced ? formatMoney(costs.total, locale) : t('common.unknown')}
+          </Txt>
+        </View>
+        {priced ? (
+          <Txt size="sm" color={colors.muted}>
+            {t('cost.each', { amount: formatMoney(costs.perPerson, locale) })}
+          </Txt>
+        ) : null}
+      </View>
+      {priced ? (
+        <>
+          <ProgressBar label={t('cost.budget')} value={costs.budget ? costs.total / costs.budget : over ? 1 : 0} tone={over ? 'warning' : 'accent'} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+            {over ? <Icon name="warning-outline" size={16} color={colors.warning} /> : null}
+            <Txt size="sm" weight={over ? '600' : '400'} color={over ? colors.warning : colors.muted} style={{ flex: 1 }}>
+              {t(over ? 'cost.over' : 'cost.left', { amount: formatMoney(Math.abs(costs.difference), locale), budget: formatMoney(costs.budget, locale) })}
+            </Txt>
+          </View>
+        </>
+      ) : (
+        <Body>
+          {t('trip.budget')}: {formatMoney(costs.budget, locale)}
+        </Body>
+      )}
+      {priced && costs.missingLegCosts > 0 ? <Body>{t('cost.missing')}</Body> : null}
+    </View>
+  );
+}
+
+function CostRow({ icon, label, amount, share, color }: { icon?: IconName; label: string; amount: string; share: number; color?: string }) {
+  return (
+    <View style={{ gap: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        {icon ? <Icon name={icon} size={18} /> : null}
+        <Txt size="sm" style={{ flex: 1 }}>
+          {label}
+        </Txt>
+        <Txt size="sm" weight="600">
+          {amount}
+        </Txt>
+      </View>
+      <ProgressBar value={share} color={color} label={label} />
+    </View>
+  );
+}
 
 export function CostPanel({ trip, locale }: { trip: Trip; locale: LocaleCode }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const costs = summarizeCosts(trip);
+  const { costs } = tripMetrics(trip);
   const max = Math.max(1, ...Object.values(costs.byKind));
   const maxDay = Math.max(1, ...costs.byDay.map((day) => day.total));
-  const kinds = [
-    ['visit', colors.visit],
-    ['meal', colors.meal],
-    ['rest', colors.rest],
-    ['lodging', colors.lodging],
-    ['drive', colors.secondaryAccent],
-  ] as const;
-
   return (
-    <Card>
-      <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{t('cost.total')}</Text>
-      <Body>
-        {formatMoney(costs.total, locale)} · {t('cost.perPerson')}: {formatMoney(costs.perPerson, locale)}
-      </Body>
-      <Body>
-        {t('cost.budget')}: {formatMoney(costs.budget, locale)}
-      </Body>
-      <Body>
-        {t('cost.difference')}: {formatMoney(costs.difference, locale)} ({costs.differencePercent}%)
-      </Body>
-      <Body>{costs.overBudget ? t('warn.OVER_BUDGET') : t('cost.within')}</Body>
-      {costs.missingLegCosts > 0 ? <Body>{t('cost.missing')}</Body> : null}
-      <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{t('cost.byKind')}</Text>
-      {kinds.map(([kind, color]) => (
-        <View key={kind} style={{ gap: 4 }}>
-          <Body>
-            {kind === 'drive' ? t('cost.drive') : t(`stop.${kind}`)}: {formatMoney(costs.byKind[kind], locale)}
-          </Body>
-          <View style={{ height: 8, backgroundColor: colors.surfaceSecondary, borderRadius: 8 }}>
-            <View style={{ width: `${Math.round((costs.byKind[kind] / max) * 100)}%`, height: 8, backgroundColor: color, borderRadius: 8 }} />
-          </View>
-        </View>
+    <>
+      <Txt size="sm" weight="700">
+        {t('cost.byKind')}
+      </Txt>
+      {KINDS.map((kind, index) => (
+        <CostRow
+          key={kind}
+          icon={KIND_ICONS[kind]}
+          label={kind === 'drive' ? t('cost.drive') : t(`stop.${kind}`)}
+          amount={formatMoney(costs.byKind[kind], locale)}
+          share={costs.byKind[kind] / max}
+          color={colors.shades[index]}
+        />
       ))}
-      <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{t('cost.byDay')}</Text>
+      <Txt size="sm" weight="700" style={{ marginTop: space.sm }}>
+        {t('cost.byDay')}
+      </Txt>
       {costs.byDay.map((day, index) => (
-        <View key={day.dayId} style={{ gap: 4 }}>
-          <Body>
-            {day.date || `${t('sim.day')} ${index + 1}`}: {formatMoney(day.total, locale)}
-          </Body>
-          <View style={{ height: 8, backgroundColor: colors.surfaceSecondary, borderRadius: 8 }}>
-            <View style={{ width: `${Math.round((day.total / maxDay) * 100)}%`, height: 8, backgroundColor: colors.primary, borderRadius: 8 }} />
-          </View>
-        </View>
+        <CostRow
+          key={day.dayId}
+          label={[t('trip.dayNumber', { number: index + 1 }), formatDate(day.date, locale)].filter(Boolean).join(' · ')}
+          amount={formatMoney(day.total, locale)}
+          share={day.total / maxDay}
+        />
       ))}
-      {(trip.expenses ?? []).length > 0 ? (
-        <Body>
-          {t('cost.actual')}:{' '}
-          {formatMoney(
-            (trip.expenses ?? []).reduce((sum, item) => sum + (item.scope === 'person' ? item.amount * trip.partySize : item.amount), 0),
-            locale,
-          )}
-        </Body>
+      {trip.expenses?.length ? (
+        <Txt size="sm">
+          {t('cost.actual')}: {formatMoney(spentTotal(trip), locale)}
+        </Txt>
       ) : null}
-    </Card>
+    </>
   );
 }

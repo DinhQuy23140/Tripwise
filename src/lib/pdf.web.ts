@@ -1,6 +1,7 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
 import { createElement } from 'react';
 
+import { themeColors } from '../theme/tokens';
 import { pdfContent } from './exportFiles';
 import { buildMapImage } from './mapImage';
 import { saveFile } from './saveFile.web';
@@ -11,8 +12,9 @@ Font.register({ family: 'NotoJP', src: '/fonts/NotoSansJP-Regular.otf' });
 
 const JAPANESE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/;
 
+const colors = themeColors('light');
 const styles = StyleSheet.create({
-  page: { backgroundColor: '#FFFFFF', color: '#16302C', padding: 28, fontSize: 11 },
+  page: { backgroundColor: colors.card, color: colors.text, padding: 28, fontSize: 11 },
   heading: { marginTop: 10, marginBottom: 4, fontSize: 13 },
   title: { fontSize: 18, marginBottom: 8 },
   map: { width: '100%', marginTop: 8, borderRadius: 6 },

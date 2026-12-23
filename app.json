@@ -34,12 +34,39 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F7FAF9",
+          "backgroundColor": "#F5F7F6",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
           "dark": {
-            "backgroundColor": "#0E1A18",
+            "backgroundColor": "#121A18",
             "image": "./assets/images/splash-icon.png"
+          }
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Be Vietnam Pro",
+                "fontDefinitions": [
+                  { "path": "./assets/fonts/BeVietnamPro_400.ttf", "weight": 400 },
+                  { "path": "./assets/fonts/BeVietnamPro_600.ttf", "weight": 600 },
+                  { "path": "./assets/fonts/BeVietnamPro_700.ttf", "weight": 700 }
+                ]
+              },
+              "./assets/fonts/TripwiseIcons.ttf"
+            ]
+          },
+          "ios": {
+            "fonts": [
+              "./assets/fonts/BeVietnamPro_400.ttf",
+              "./assets/fonts/BeVietnamPro_600.ttf",
+              "./assets/fonts/BeVietnamPro_700.ttf",
+              "./assets/fonts/TripwiseIcons.ttf"
+            ]
           }
         }
       ]

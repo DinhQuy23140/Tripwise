@@ -6,6 +6,7 @@ import { LEGAL_VERSION } from '@/lib/flags';
 import { mergeTrips } from '@/lib/firestoreTrip';
 import { isPublicTripId, publicTripId, toPublication } from '@/lib/library';
 import { toPublicTrip } from '@/lib/privacy';
+import type { AccentName } from '@/theme/tokens';
 import type {
   Activity,
   Destination,
@@ -37,6 +38,7 @@ type AppState = {
   syncFailed: boolean;
   locale: LocaleCode;
   theme: ThemePreference;
+  accent: AccentName;
   user: UserProfile | null;
   emailVerified: boolean;
   destinations: Destination[];
@@ -55,6 +57,7 @@ type AppState = {
   refreshCatalog: () => Promise<void>;
   setLocale: (locale: LocaleCode) => Promise<void>;
   setTheme: (theme: ThemePreference) => Promise<void>;
+  setAccent: (accent: AccentName) => Promise<void>;
   setUser: (user: UserProfile | null, emailVerified?: boolean) => Promise<void>;
   signInLocal: (email: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -76,7 +79,7 @@ type AppState = {
 
 type PersistShape = Pick<
   AppState,
-  'activities' | 'locale' | 'theme' | 'user' | 'emailVerified' | 'trips' | 'shares' | 'favorites' | 'consents' | 'reports' | 'blocked' | 'destinations'
+  'activities' | 'locale' | 'theme' | 'accent' | 'user' | 'emailVerified' | 'trips' | 'shares' | 'favorites' | 'consents' | 'reports' | 'blocked' | 'destinations'
 >;
 
 async function persist(state: PersistShape) {
@@ -104,6 +107,7 @@ function snapshot(get: () => AppState): PersistShape {
   return {
     locale: state.locale,
     theme: state.theme,
+    accent: state.accent,
     user: state.user,
     emailVerified: state.emailVerified,
     trips: state.trips,
@@ -122,6 +126,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   syncFailed: false,
   locale: 'vi',
   theme: 'system',
+  accent: 'forest',
   user: null,
   emailVerified: false,
   destinations: [sampleDestination],
@@ -145,6 +150,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       ready: true,
       locale: parsed.locale ?? detectLocale(),
       theme: parsed.theme ?? 'system',
+      accent: parsed.accent ?? 'forest',
       user: parsed.user ?? null,
       emailVerified: parsed.emailVerified ?? false,
       trips: parsed.trips ?? [],
@@ -197,6 +203,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     await persist(snapshot(get));
     await pushProfile(get, set);
   },
+  setAccent: async (accent) => {
+    set({ accent });
+    await persist(snapshot(get));
+  },
   setUser: async (user, emailVerified = false) => {
     set({ user, emailVerified });
     await persist(snapshot(get));
@@ -238,13 +248,19 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   deleteTrip: async (tripId) => {
     const trip = get().trips.find((item) => item.id === tripId);
-    if (trip && trip.ownerId === get().user?.uid) {
+    // It leaves the list at once and comes back if the server copy could not be deleted.
+    set({ trips: get().trips.filter((item) => item.id !== tripId) });
+    await persist(snapshot(get));
+    if (!trip || trip.ownerId !== get().user?.uid) return;
+    try {
       if (trip.visibility === 'public') await unpublishTrip(publicTripId(tripId)).catch(() => undefined);
       if (trip.shareId) await deleteRemoteShare(trip.shareId);
       await deleteRemoteTrip(tripId);
+    } catch (error) {
+      set({ trips: [...get().trips, trip] });
+      await persist(snapshot(get));
+      throw error;
     }
-    set({ trips: get().trips.filter((trip) => trip.id !== tripId) });
-    await persist(snapshot(get));
   },
   saveShare: async (shareId, trip, expiresAt = null) => {
     const publicTrip = toPublicTrip(trip);

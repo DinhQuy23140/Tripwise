@@ -1,6 +1,6 @@
-import { View, type ViewProps } from 'react-native';
+import { View } from 'react-native';
 
-/** Web dragging uses dnd-kit, so the gesture library is not downloaded there. */
-export function GestureRoot(props: ViewProps) {
-  return <View {...props} />;
+/** Web uses dnd-kit and the browser's own keyboard handling, so neither native library is downloaded there. */
+export function GestureRoot({ children }: { children: React.ReactNode }) {
+  return <View style={{ flex: 1, minHeight: 0 }}>{children}</View>;
 }

@@ -1,9 +1,13 @@
 import { useNetworkState } from 'expo-network';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePalette } from '@/hooks/use-palette';
+import { space } from '@/theme/tokens';
+
+import { Icon } from './Icon';
+import { Txt } from './ui';
 
 export function OfflineBanner() {
   const { t } = useTranslation();
@@ -13,8 +17,11 @@ export function OfflineBanner() {
   // The state is unknown for a moment after start, which must not look like being offline.
   if (network.isConnected !== false) return null;
   return (
-    <View accessibilityRole="alert" style={{ paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: colors.warning }}>
-      <Text style={{ color: colors.onPrimary, fontWeight: '700', textAlign: 'center' }}>{t('status.offline')}</Text>
+    <View role="alert" style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg, backgroundColor: colors.warningSoft }}>
+      <Icon name="cloud-offline-outline" size={18} color={colors.warning} />
+      <Txt size="sm" weight="600" style={{ flexShrink: 1 }}>
+        {t('status.offline')}
+      </Txt>
     </View>
   );
 }

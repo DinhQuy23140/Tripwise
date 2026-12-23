@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-
 import type { Review } from '@/lib/types';
 import { loadReviews, sendReview } from '@/services/community';
 import { useAppStore } from '@/store/app-store';
 
-import { Body, Button, Card, Field, Title } from './ui';
+import { Body, Button, Card, Chip, Field, Title, Wrap } from './ui';
 
 /** Rendered only while PUBLIC_LIBRARY_ENABLED is on. */
 export function Reviews({ destinationId }: { destinationId: string }) {
@@ -48,11 +46,11 @@ export function Reviews({ destinationId }: { destinationId: string }) {
         ))}
       {user && verified ? (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Wrap label={t('review.title')}>
             {[1, 2, 3, 4, 5].map((value) => (
-              <Button key={value} label={String(value)} tone={value === rating ? 'primary' : 'secondary'} onPress={() => setRating(value)} />
+              <Chip key={value} icon="star" label={String(value)} selected={value === rating} onPress={() => setRating(value)} />
             ))}
-          </View>
+          </Wrap>
           <Field label={t('review.text')} value={text} onChangeText={setText} multiline maxLength={2000} />
           <Button
             label={t('review.send')}

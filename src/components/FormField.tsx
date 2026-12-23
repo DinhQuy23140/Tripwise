@@ -1,28 +1,27 @@
 import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import type { TextInputProps } from 'react-native';
 
-import { Field } from './ui';
+import { DateField } from './PickerField';
+import { Field, MoneyField, type FieldProps } from './ui';
 
 export function FormField<Values extends FieldValues, Output>({
   control,
   name,
+  kind = 'text',
   ...props
-}: Omit<TextInputProps, 'value' | 'onChangeText'> & { control: Control<Values, unknown, Output>; name: FieldPath<Values>; label: string }) {
+}: Omit<FieldProps, 'value' | 'onChangeText'> & { control: Control<Values, unknown, Output>; name: FieldPath<Values>; kind?: 'text' | 'date' | 'money' }) {
   const { t } = useTranslation();
   return (
     <Controller
       control={control}
       name={name}
-      render={({ field, fieldState }) => (
-        <Field
-          {...props}
-          value={String(field.value ?? '')}
-          onChangeText={field.onChange}
-          onBlur={field.onBlur}
-          error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
-        />
-      )}
+      render={({ field, fieldState }) => {
+        const value = String(field.value ?? '');
+        const error = fieldState.error?.message ? t(fieldState.error.message) : undefined;
+        if (kind === 'date') return <DateField label={props.label} value={value} onChange={field.onChange} error={error} />;
+        const Input = kind === 'money' ? MoneyField : Field;
+        return <Input {...props} value={value} onChangeText={field.onChange} onBlur={field.onBlur} error={error} />;
+      }}
     />
   );
 }

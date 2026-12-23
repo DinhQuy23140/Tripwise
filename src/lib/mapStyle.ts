@@ -56,7 +56,7 @@ function withFilter(layer: StyleLayer, ...conditions: unknown[]): StyleLayer {
 
 export function adaptMapStyle(style: MapStyle, locale: LocaleCode, terrain = false): MapStyle {
   const layers = style.layers.map((layer) => {
-    let next = layer;
+    let next = layer.paint ? { ...layer, paint: mutePaint(layer.paint) as Record<string, unknown> } : layer;
     if (layer['source-layer'] === 'boundary') {
       next = withFilter(next, ['!=', ['get', 'maritime'], 1], ['!', ['within', archipelagoArea]]);
     }
@@ -95,6 +95,27 @@ export function adaptMapStyle(style: MapStyle, locale: LocaleCode, terrain = fal
     terrain: { source: 'terrain-dem', exaggeration: 1.3 },
     layers: [...layers.slice(0, at), hillshade, ...layers.slice(at)],
   };
+}
+
+/** Lowers the saturation of one colour so the route and pins stand out. Anything that is not a colour is returned as is. */
+export function muteColor(value: string): string {
+  const keep = 0.55;
+  const hsl = /^(hsla?\([^,]+,\s*)([\d.]+)(%.*)$/i.exec(value);
+  if (hsl) return `${hsl[1]}${Math.round(Number(hsl[2]) * keep)}${hsl[3]}`;
+  const short = /^#([\da-f])([\da-f])([\da-f])$/i.exec(value);
+  const long = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value);
+  const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(value);
+  const parts = short ? short.slice(1).map((part) => parseInt(part + part, 16)) : long ? long.slice(1).map((part) => parseInt(part, 16)) : rgb ? rgb.slice(1, 4).map(Number) : null;
+  if (!parts) return value;
+  const grey = parts[0] * 0.3 + parts[1] * 0.59 + parts[2] * 0.11;
+  return `rgba(${parts.map((part) => Math.round(grey + (part - grey) * keep)).join(',')},${rgb?.[4] ?? 1})`;
+}
+
+function mutePaint(value: unknown): unknown {
+  if (typeof value === 'string') return muteColor(value);
+  if (Array.isArray(value)) return value.map(mutePaint);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mutePaint(item)]));
+  return value;
 }
 
 const cache = new Map<string, Promise<MapStyle>>();
