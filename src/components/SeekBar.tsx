@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 
 import { usePalette } from '@/hooks/use-palette';
+import { TOUCH } from '@/theme/tokens';
 
 const STEP = 0.05;
 
@@ -26,16 +27,13 @@ export function SeekBar({ label, value, text, onChange }: { label: string; value
       onResponderTerminationRequest={() => false}
       onResponderGrant={seek}
       onResponderMove={seek}
-      style={{ height: 44, justifyContent: 'center' }}
+      style={{ height: TOUCH, justifyContent: 'center' }}
     >
       {/* Touches must reach the bar itself, because locationX is relative to the touched view. */}
-      <View pointerEvents="none" style={{ height: 8, borderRadius: 4, backgroundColor: colors.border }}>
-        <View style={{ width: `${value * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+      <View style={{ pointerEvents: 'none', height: 8, borderRadius: 4, backgroundColor: colors.track }}>
+        <View style={{ width: `${value * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
       </View>
-      <View
-        pointerEvents="none"
-        style={{ position: 'absolute', left: Math.max(0, value * width - 10), width: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.surface }}
-      />
+      <View style={{ pointerEvents: 'none', position: 'absolute', left: Math.max(0, value * width - 10), width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.card }} />
     </View>
   );
 }

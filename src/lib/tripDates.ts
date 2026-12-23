@@ -26,3 +26,5 @@ export function pickCurrentDay(trips: Trip[], today: string): { trip: Trip; dayI
     .sort((a, b) => a.date.localeCompare(b.date));
   return all.find((item) => item.date >= today) ?? all.at(-1) ?? null;
 }
+
+export const newTripId = () => `trip-${Date.now()}`;

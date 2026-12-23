@@ -10,17 +10,31 @@ const viewports = [
 ];
 const disclaimer = 'Kết quả mô phỏng, giá và giờ mở cửa chỉ mang tính tham khảo.';
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+// The router keeps earlier screens mounted but hidden.
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
+const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true }).filter({ visible: true });
+const radio = (page: Page, name: string | RegExp) => page.getByRole('radio', { name, exact: true }).filter({ visible: true });
+
+async function menu(page: Page, name: string) {
+  await button(page, 'Thao tác khác').click();
+  await button(page, name).click();
+}
+
+async function save(page: Page) {
+  await button(page, 'Lưu lịch trình').click();
+  await expect(page.getByText('Đã lưu lịch trình')).toBeVisible();
+}
 
 async function createTrip(page: Page) {
   await page.goto('/');
   await expect(page.getByText('Khám phá điểm đến')).toBeVisible();
-  await page.getByText('Thêm vào lịch').first().click();
-  await expect(page.getByText('Tạo lịch trình')).toBeVisible();
+  await button(page, 'Thêm vào lịch').first().click();
+  await expect(button(page, 'Lưu lịch trình')).toBeVisible();
 }
 
 async function addStop(page: Page, name: string, kind: string) {
-  await page.getByRole('textbox', { name: 'Tìm địa điểm' }).fill(name);
+  await button(page, 'Thêm điểm').click();
+  await field(page, 'Tìm địa điểm').fill(name);
   await button(page, kind).click();
   await expect(page.getByTestId('stop-row').filter({ hasText: name })).toBeVisible();
 }
@@ -39,8 +53,13 @@ for (const viewport of viewports) {
     const rows = page.getByTestId('stop-row');
     await expect(rows).toHaveText([/Dai Noi/, /Bun bo/, /Khach san A/]);
 
-    await button(page, 'Chuyển xuống: Dai Noi').focus();
+    await rows.filter({ hasText: 'Dai Noi' }).getByRole('button').first().click();
+    // The sheet moves the focus into itself once it has opened.
+    await page.waitForTimeout(400);
+    await button(page, 'Chuyển xuống').focus();
     await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(rows).toHaveText([/Bun bo/, /Dai Noi/, /Khach san A/]);
 
     // Away from the screen edges, where dragging scrolls the page.
@@ -54,18 +73,21 @@ for (const viewport of viewports) {
     await page.mouse.up();
     await expect(rows).toHaveText([/Dai Noi/, /Bun bo/, /Khach san A/]);
 
-    await page.getByRole('textbox', { name: 'Khoản chi thực tế' }).fill('120000');
-    await button(page, '+ Khoản chi thực tế').click();
-    await expect(page.getByText(/Chi phí thực tế:.*120\.000/)).toBeVisible();
+    await button(page, 'Nhóm và chi phí').click();
+    await field(page, 'Khoản chi thực tế').fill('120000');
+    await expect(field(page, 'Khoản chi thực tế')).toHaveValue('120.000');
+    await button(page, 'Lưu khoản chi').click();
+    await expect(page.getByText('Chi phí thực tế', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^120\.000/).first()).toBeVisible();
+    await button(page, 'Quay lại').click();
+    await expect(rows.first()).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath('editor.png') });
 
-    await button(page, 'Lưu lịch').click();
-    await expect(button(page, 'Lưu lịch')).toBeEnabled();
+    await save(page);
     await button(page, 'Mô phỏng').click();
-    // The router keeps earlier screens mounted but hidden.
     await expect(page.getByText(disclaimer).filter({ visible: true })).toHaveCount(1);
 
     const canvas = page.locator('canvas.maplibregl-canvas').last();
@@ -81,7 +103,7 @@ for (const viewport of viewports) {
     await page.screenshot({ path: info.outputPath('simulate.png') });
 
     await page.goBack();
-    await button(page, 'Tạo link chia sẻ').click();
+    await menu(page, 'Tạo link chia sẻ');
     await expect(page).toHaveURL(/\/share\/share-/);
     await expect(button(page, 'Sao chép lịch')).toBeVisible();
     const shares = await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('tripwise-state-v1') ?? '{}').shares));
@@ -101,7 +123,7 @@ test('exports calendar, tracks and PDF', async ({ page }, info) => {
     ['Xuất KML', 'kml', '<kml'],
     ['Xuất PDF', 'pdf', '%PDF'],
   ]) {
-    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), button(page, label).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), menu(page, label)]);
     const target = info.outputPath(`trip.${extension}`);
     await download.saveAs(target);
     expect(readFileSync(target, 'latin1')).toContain(marker);
@@ -110,10 +132,10 @@ test('exports calendar, tracks and PDF', async ({ page }, info) => {
 
 test('dark theme and Japanese survive a reload', async ({ page }, info) => {
   await page.goto('/profile');
-  await button(page, 'Tối').click();
-  await button(page, '日本語').click();
+  await radio(page, 'Tối').click();
+  await radio(page, '日本語').click();
   await page.reload();
-  await expect(button(page, 'Tiếng Việt').or(button(page, 'ベトナム語'))).toBeVisible();
+  await expect(radio(page, '日本語')).toBeChecked();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tripwise-state-v1') ?? '{}'));
   expect(saved.theme).toBe('dark');
   expect(saved.locale).toBe('ja');
@@ -127,21 +149,21 @@ test('journal, tickets and trip comparison', async ({ page }) => {
   await createTrip(page);
   await addStop(page, 'Dai Noi', 'Tham quan');
   await button(page, 'Nhật ký và vé').click();
-  await page.getByRole('textbox', { name: 'Ghi chú' }).fill('Trời đẹp');
+  await field(page, 'Ghi chú').fill('Trời đẹp');
   await button(page, 'Thêm ghi chú').click();
-  await page.getByRole('textbox', { name: 'Tên vé' }).fill('Tàu SE1');
-  await page.getByRole('textbox', { name: 'Mã đặt chỗ' }).filter({ visible: true }).fill('ABC123');
+  await field(page, 'Tên vé').fill('Tàu SE1');
+  await field(page, 'Mã đặt chỗ').fill('ABC123');
   await button(page, 'Thêm vé').click();
   await page.reload();
   await expect(page.getByText('Trời đẹp')).toBeVisible();
-  await expect(page.getByText('Tàu SE1 · ABC123')).toBeVisible();
+  await expect(page.getByText('Tàu SE1')).toBeVisible();
+  await expect(page.getByText('ABC123')).toBeVisible();
 
   await createTrip(page);
-  await page.getByRole('textbox', { name: 'Tên chuyến đi' }).fill('Chuyen hai');
-  await button(page, 'Lưu lịch').click();
-  await expect(button(page, 'Lưu lịch')).toBeEnabled();
+  await field(page, 'Tên chuyến đi').fill('Chuyen hai');
+  await save(page);
   await page.goto('/compare');
-  const choices = page.getByRole('button', { name: /· \d{4}-\d{2}-\d{2}$/ });
+  const choices = page.getByRole('group', { name: 'Chọn hai lịch trình' }).getByRole('checkbox');
   await choices.first().click();
   await choices.last().click();
   await expect(page.getByText('Quãng đường')).toBeVisible();
@@ -159,50 +181,49 @@ test('the start date moves the days and Today follows the calendar', async ({ pa
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
     return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   };
+  const short = (offset: number) => `${Number(iso(offset).slice(8))}/0?${Number(iso(offset).slice(5, 7))}`;
   await createTrip(page);
   await button(page, 'Thêm ngày').click();
-  await page.getByRole('textbox', { name: 'Ngày đi' }).fill(iso(-1));
-  await expect(button(page, iso(-1))).toBeVisible();
-  await button(page, iso(0)).click();
+  await page.getByLabel('Ngày đi').fill(iso(-1));
+  await expect(radio(page, new RegExp(`^Ngày 1 .*${short(-1)}`))).toBeVisible();
+  await radio(page, new RegExp(`^Ngày 2 .*${short(0)}`)).click();
   await addStop(page, 'Cho Dong Ba', 'Tham quan');
-  await expect(page.getByText(/Chênh lệch ngân sách: .*₫ \(\d+%\)/)).toBeVisible();
-  await button(page, 'Lưu lịch').click();
-  await expect(button(page, 'Lưu lịch')).toBeEnabled();
+  await save(page);
 
   await page.goto('/today');
   await expect(page.getByText('Cho Dong Ba')).toBeVisible();
-  await expect(page.getByText(new RegExp(iso(0)))).toBeVisible();
+  await expect(page.getByText(new RegExp(`· .*${short(0)}$`)).first()).toBeVisible();
   await button(page, 'Đã đến').click();
-  await expect(page.getByText('Cho Dong Ba')).toBeHidden();
+  await expect(page.getByText('Cho Dong Ba', { exact: true })).toBeHidden();
   await page.reload();
-  await expect(page.getByText('Chưa có dữ liệu')).toBeVisible();
+  await expect(page.getByText('Bạn đã đi hết các điểm trong ngày')).toBeVisible();
 });
 
 test('filters explain suggestions and pass their values to a new trip', async ({ page }) => {
   await page.route('**/api/places?*', (route) => route.fulfill({ json: { features: [{ geometry: { coordinates: [108.2, 16.05] } }] } }));
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Số người' }).fill('3');
-  await page.getByRole('textbox', { name: 'Ngân sách', exact: true }).fill('9000000');
-  await page.getByRole('textbox', { name: 'Số ngày' }).fill('3');
-  await page.getByRole('textbox', { name: 'Điểm xuất phát' }).fill('Đà Nẵng');
-  await expect(page.getByText(/Cách điểm xuất phát khoảng \d+ km/)).toBeVisible();
   await page.getByRole('button', { name: /^Bộ lọc/ }).click();
-  await button(page, '10').click();
+  await field(page, 'Số người').fill('3');
+  await field(page, 'Ngân sách').fill('9000000');
+  await field(page, 'Số ngày').fill('3');
+  await field(page, 'Điểm xuất phát').fill('Đà Nẵng');
+  await expect(page.getByText(/Cách điểm xuất phát khoảng \d+ km/)).toBeVisible();
+  await radio(page, 'Tháng 10').click();
   await expect(page.getByText(/Tháng này dễ mưa/)).toBeVisible();
-  await button(page, '3').click();
+  await radio(page, 'Tháng 3').click();
   await expect(page.getByText(/Tháng này dễ mưa/)).toBeHidden();
   await button(page, 'Thêm vào lịch').click();
-  await expect(page.getByRole('textbox', { name: 'Số người' }).filter({ visible: true })).toHaveValue('3');
-  await expect(page.getByRole('textbox', { name: 'Ngân sách', exact: true }).filter({ visible: true })).toHaveValue('9000000');
-  await expect(page.getByRole('button', { name: /^\d{4}-\d{2}-\d{2}$/ })).toHaveCount(3);
+  await expect(field(page, 'Số người')).toHaveValue('3');
+  await expect(field(page, 'Ngân sách')).toHaveValue('9.000.000');
+  await expect(radio(page, /^Ngày \d+ · /)).toHaveCount(3);
 });
 
 test('a draft is checked, saved and opened', async ({ page }) => {
   await page.goto('/draft');
-  await page.getByRole('textbox', { name: 'Số ngày' }).fill('20');
+  await field(page, 'Số ngày').fill('20');
   await button(page, 'Tạo và kiểm tra ràng buộc').click();
   await expect(page.getByText('Nhập số ngày từ 1 đến 14.')).toBeVisible();
-  await page.getByRole('textbox', { name: 'Số ngày' }).fill('2');
+  await field(page, 'Số ngày').fill('2');
   await button(page, 'Tạo và kiểm tra ràng buộc').click();
   await expect(page.getByText(/Cảnh báo trước khi sửa: \d+/)).toBeVisible();
   await button(page, 'Mở lịch nháp').click();
@@ -211,15 +232,17 @@ test('a draft is checked, saved and opened', async ({ page }) => {
 
 test('deleting a trip asks first', async ({ page }) => {
   await createTrip(page);
-  await button(page, 'Lưu lịch').click();
-  await expect(button(page, 'Lưu lịch')).toBeEnabled();
+  await save(page);
   await page.goto('/trips');
   page.once('dialog', (dialog) => void dialog.dismiss());
+  const more = page.getByRole('button', { name: /^Thao tác khác: / });
+  await more.click();
   await button(page, 'Xóa lịch').click();
-  await expect(button(page, 'Mở lịch')).toBeVisible();
+  await expect(more).toBeVisible();
   page.once('dialog', (dialog) => void dialog.accept());
+  await more.click();
   await button(page, 'Xóa lịch').click();
-  await expect(page.getByText('Chưa có dữ liệu')).toBeVisible();
+  await expect(page.getByText('Chưa có chuyến đi nào')).toBeVisible();
 });
 
 test('losing the network shows the offline notice', async ({ page, context }) => {
@@ -229,4 +252,41 @@ test('losing the network shows the offline notice', async ({ page, context }) =>
   await expect(page.getByText(/^Đang ngoại tuyến/)).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText(/^Đang ngoại tuyến/)).toBeHidden();
+});
+
+test('a warning offers a fix that can be undone', async ({ page }) => {
+  await createTrip(page);
+  await addStop(page, 'Dai Noi', 'Tham quan');
+  await field(page, 'Ngân sách').fill('1000');
+  await page.getByTestId('stop-row').getByRole('button').first().click();
+  await field(page, 'Chi phí').fill('400');
+  await expect(page.getByText(/^Còn .*₫ trong ngân sách .*₫$/)).toBeVisible();
+  await field(page, 'Chi phí').fill('500000');
+  await page.keyboard.press('Escape');
+  await button(page, '2 cảnh báo').click();
+  await expect(page.getByText(/^Chi phí ước tính .*vượt ngân sách/)).toBeVisible();
+  await page.getByRole('button', { name: /^Nâng ngân sách lên/ }).click();
+  await expect(page.getByText(/^Chi phí ước tính .*vượt ngân sách/)).toBeHidden();
+  await button(page, 'Hoàn tác').click();
+  await expect(page.getByText(/^Chi phí ước tính .*vượt ngân sách/)).toBeVisible();
+});
+
+test('each tab keeps its place and scrolls to the top when pressed again', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/');
+  await button(page, 'Lịch mẫu').click();
+  await expect(page).toHaveURL(/\/samples$/);
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  await tab('Tài khoản').click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await tab('Khám phá').click();
+  await expect(page).toHaveURL(/\/samples$/);
+  await tab('Khám phá').click();
+  await expect(page.getByText('Khám phá điểm đến').filter({ visible: true }).first()).toBeVisible();
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 600);
+  const search = field(page, 'Lọc theo tên, ngân sách hoặc sở thích');
+  await expect(search).not.toBeInViewport();
+  await tab('Khám phá').click();
+  await expect(search).toBeInViewport();
 });

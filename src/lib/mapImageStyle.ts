@@ -1,7 +1,8 @@
-import { lightColors } from '../theme/tokens';
+import { themeColors } from '../theme/tokens';
 import { adaptMapStyle, sovereigntyLabels, type MapStyle } from './mapStyle';
 import type { LocaleCode, Trip } from './types';
 
+const colors = themeColors('light');
 export const MAP_IMAGE = { width: 1000, height: 560 };
 /** A map that never loads must not hold the export back. */
 export const MAP_IMAGE_TIMEOUT_MS = 12_000;
@@ -47,20 +48,20 @@ export function mapImageStyle(base: MapStyle, trip: Trip, locale: LocaleCode): M
     },
     layers: [
       ...style.layers,
-      { id: 'trip-route', type: 'line', source: 'trip-route', paint: { 'line-color': lightColors.primary, 'line-width': 5 } },
+      { id: 'trip-route', type: 'line', source: 'trip-route', paint: { 'line-color': colors.accent, 'line-width': 5 } },
       {
         id: 'trip-stops',
         type: 'circle',
         source: 'trip-stops',
-        paint: { 'circle-radius': 13, 'circle-color': lightColors.primary, 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' },
+        paint: { 'circle-radius': 13, 'circle-color': colors.accent, 'circle-stroke-width': 2, 'circle-stroke-color': colors.card },
       },
-      { id: 'trip-stop-numbers', type: 'symbol', source: 'trip-stops', layout: text(['get', 'label'], 14), paint: { 'text-color': '#FFFFFF' } },
+      { id: 'trip-stop-numbers', type: 'symbol', source: 'trip-stops', layout: text(['get', 'label'], 14), paint: { 'text-color': colors.card } },
       {
         id: 'trip-islands',
         type: 'symbol',
         source: 'trip-islands',
         layout: text(['get', 'label'], 14),
-        paint: { 'text-color': lightColors.textPrimary, 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 },
+        paint: { 'text-color': colors.text, 'text-halo-color': colors.card, 'text-halo-width': 2 },
       },
     ],
   };

@@ -23,7 +23,7 @@ export function RainOverlay({ height }: { height: number }) {
           DROPS.map((drop) => (
             <View
               key={`${offset}-${drop.left}-${drop.top}`}
-              style={{ position: 'absolute', left: `${drop.left}%`, top: offset + (drop.top / 100) * height, width: 2, height: 14, borderRadius: 1, opacity: 0.6, backgroundColor: colors.info, transform: [{ rotate: '12deg' }] }}
+              style={{ position: 'absolute', left: `${drop.left}%`, top: offset + (drop.top / 100) * height, width: 2, height: 14, borderRadius: 1, opacity: 0.6, backgroundColor: colors.accent, transform: [{ rotate: '12deg' }] }}
             />
           )),
         )}

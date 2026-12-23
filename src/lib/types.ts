@@ -18,6 +18,8 @@ export type Stop = {
   lng: number | null;
   durationMin: number;
   cost: number;
+  /** True until someone enters a price, so an unknown price is never shown as free. */
+  costUnset?: boolean;
   costScope: CostScope;
   fixedStart: number | null;
   openMinutes: number | null;
@@ -33,6 +35,8 @@ export type Stop = {
   /** Real arrival time recorded on the day, used to recalculate the rest of the day. */
   actualArrive?: number;
   privateNote?: string;
+  /** Small square picture chosen by the user, as a data URI. */
+  photo?: string;
 };
 
 export type Leg = {
@@ -152,6 +156,8 @@ export type Trip = {
   peakFactor?: number;
   bufferMinutes?: number;
   homeAddress?: string;
+  /** Name of a built-in scene, or the user's own picture as a data URI. */
+  cover?: string;
 };
 
 export type Destination = {

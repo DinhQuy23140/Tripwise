@@ -8,8 +8,8 @@ export function apiBase(): string {
   return host ? `http://${host}:8081` : '';
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${apiBase()}${path}`);
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`${apiBase()}${path}`, { signal });
   if (!response.ok) throw new Error(`request_failed_${response.status}`);
   return (await response.json()) as T;
 }

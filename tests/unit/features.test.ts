@@ -23,7 +23,9 @@ const options: DraftOptions = {
 };
 
 test('the three languages have the same keys', () => {
-  expect(Object.keys(en).sort()).toEqual(Object.keys(vi).sort());
+  // Only English has a separate singular form.
+  const english = Object.keys(en).filter((key) => !key.endsWith('_one'));
+  expect(english.sort()).toEqual(Object.keys(vi).sort());
   expect(Object.keys(ja).sort()).toEqual(Object.keys(vi).sort());
 });
 

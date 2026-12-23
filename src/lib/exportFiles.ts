@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 
 import { summarizeCosts } from './costs';
+import { themeColors } from '../theme/tokens';
 import { formatMinutes, formatMoney } from './format';
 import { simulateTrip } from './simulate';
 import type { LocaleCode, StopKind, Trip } from './types';
@@ -120,7 +121,7 @@ export function pdfContent(trip: Trip, locale: LocaleCode, t: Translate = transl
             id: stop.id,
             time: item ? `${formatMinutes(item.arrive, locale)} – ${formatMinutes(item.leave, locale)}` : '',
             name: stop.name,
-            detail: `${kindLabel(t, stop.kind)} · ${money(stop.cost)}`,
+            detail: `${kindLabel(t, stop.kind)} · ${stop.costUnset ? t('stop.noPrice') : money(stop.cost)}`,
           };
         }),
     })),
@@ -152,10 +153,11 @@ export function buildPdfHtml(trip: Trip, locale: LocaleCode, mapImage?: string |
     })
     .join('');
   const map = mapImage ? `<img src="${mapImage}">` : '';
+  const colors = themeColors('light');
   const style =
-    "body{font-family:'Noto Sans','Noto Sans JP',sans-serif;background:#fff;color:#16302C;padding:24px;font-size:12px}" +
+    `body{font-family:'Noto Sans','Noto Sans JP',sans-serif;background:${colors.card};color:${colors.text};padding:24px;font-size:12px}` +
     'img{width:100%;border-radius:8px}table{border-collapse:collapse;width:100%}tr{page-break-inside:avoid}h2{page-break-after:avoid;font-size:15px}' +
-    'td{border-bottom:1px solid #D7E3E0;padding:6px;text-align:left}.n{text-align:right}.t{white-space:nowrap;width:110px}';
+    `td{border-bottom:1px solid ${colors.border};padding:6px;text-align:left}.n{text-align:right}.t{white-space:nowrap;width:110px}`;
   return (
     `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><style>${style}</style></head><body>` +
     `<h1>${escapeXml(content.title)}</h1><p>${escapeXml(content.disclaimer)}</p>${map}${days}` +
